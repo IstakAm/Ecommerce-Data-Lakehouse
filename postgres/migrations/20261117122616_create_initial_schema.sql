@@ -47,3 +47,10 @@ CREATE INDEX idx_order_items_product_id ON Order_items(product_id);
 
 -- migrate:down
 
+
+DROP TABLE Order_items;
+DROP TABLE Orders;
+DROP TABLE Products;
+DROP TABLE Categories;
+DROP TABLE Brands;
+DROP TABLE Users;

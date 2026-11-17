@@ -100,7 +100,9 @@ CREATE TABLE public.order_items (
 CREATE TABLE public.orders (
     order_id integer NOT NULL,
     user_id integer NOT NULL,
-    created_at date NOT NULL
+    created_at date NOT NULL,
+    status character varying(20) DEFAULT 'pending'::character varying NOT NULL,
+    CONSTRAINT orders_status_check CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'delivered'::character varying, 'cancelled'::character varying])::text[])))
 );
 
 
@@ -370,4 +372,5 @@ ALTER TABLE ONLY public.products
 --
 
 INSERT INTO public.schema_migrations (version) VALUES
-    ('20261117122616');
+    ('20261117122616'),
+    ('20261117210423');
