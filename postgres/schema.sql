@@ -361,6 +361,55 @@ ALTER TABLE ONLY public.products
 
 
 --
+-- Name: dbz_publication; Type: PUBLICATION; Schema: -; Owner: -
+--
+
+CREATE PUBLICATION dbz_publication WITH (publish = 'insert, update, delete, truncate');
+
+
+--
+-- Name: dbz_publication brands; Type: PUBLICATION TABLE; Schema: public; Owner: -
+--
+
+ALTER PUBLICATION dbz_publication ADD TABLE ONLY public.brands;
+
+
+--
+-- Name: dbz_publication categories; Type: PUBLICATION TABLE; Schema: public; Owner: -
+--
+
+ALTER PUBLICATION dbz_publication ADD TABLE ONLY public.categories;
+
+
+--
+-- Name: dbz_publication order_items; Type: PUBLICATION TABLE; Schema: public; Owner: -
+--
+
+ALTER PUBLICATION dbz_publication ADD TABLE ONLY public.order_items;
+
+
+--
+-- Name: dbz_publication orders; Type: PUBLICATION TABLE; Schema: public; Owner: -
+--
+
+ALTER PUBLICATION dbz_publication ADD TABLE ONLY public.orders;
+
+
+--
+-- Name: dbz_publication products; Type: PUBLICATION TABLE; Schema: public; Owner: -
+--
+
+ALTER PUBLICATION dbz_publication ADD TABLE ONLY public.products;
+
+
+--
+-- Name: dbz_publication users; Type: PUBLICATION TABLE; Schema: public; Owner: -
+--
+
+ALTER PUBLICATION dbz_publication ADD TABLE ONLY public.users;
+
+
+--
 -- PostgreSQL database dump complete
 --
 
@@ -373,4 +422,5 @@ ALTER TABLE ONLY public.products
 
 INSERT INTO public.schema_migrations (version) VALUES
     ('20261117122616'),
-    ('20261117210423');
+    ('20261117210423'),
+    ('20261121212929');
