@@ -11,7 +11,7 @@ services:
 
     volumes:
       - ./config/keeper/keeper_config.xml:/etc/clickhouse-keeper/keeper_config.xml:ro
-      - ./data/keeper:/var/lib/clickhouse
+      - keeper_data:/var/lib/clickhouse
 
     ulimits:
       nofile:
@@ -39,7 +39,7 @@ services:
       - "127.0.0.1:9000:9000"
 
     volumes:
-      - ./data/clickhouse-01:/var/lib/clickhouse
+      - clickhouse_01_data:/var/lib/clickhouse
       - ./config/clickhouse-01/config.d/cluster.xml:/etc/clickhouse-server/config.d/cluster.xml:ro
 
     ulimits:
@@ -75,7 +75,7 @@ services:
       - "127.0.0.1:9001:9000"
 
     volumes:
-      - ./data/clickhouse-02:/var/lib/clickhouse
+      - clickhouse_02_data:/var/lib/clickhouse
       - ./config/clickhouse-02/config.d/cluster.xml:/etc/clickhouse-server/config.d/cluster.xml:ro
 
     ulimits:
@@ -118,7 +118,7 @@ services:
       - "127.0.0.1:5432:5432"
 
     volumes:
-      - ./data/postgres:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data
 
 
     networks:
@@ -187,10 +187,10 @@ services:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
     ports:
-      - "127.0.0.1:9000:9000"
-      - "127.0.0.1:9001:9001"
+      - "127.0.0.1:9100:9000"
+      - "127.0.0.1:9101:9001"
     volumes:
-      - ./data/minio:/mnt/data
+      - minio_data:/mnt/data
       - ./minio/minio.license:/minio.license:ro
     networks:
       - clickhouse-net
@@ -263,54 +263,22 @@ services:
       minio:
         condition: service_started
     environment:
+      POLARIS_CLIENT_ID: ${POLARIS_CLIENT_ID}
+      POLARIS_CLIENT_SECRET: ${POLARIS_CLIENT_SECRET}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
       AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
       AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
       AWS_REGION: us-east-1
+      HOME: /tmp
     volumes:
       - ./spark/jobs:/opt/spark/jobs:ro
+      - ./spark/scripts:/opt/spark/scripts:ro
     networks:
       - clickhouse-net
     mem_limit: 2g
-    entrypoint:
-      - /opt/spark/bin/spark-submit
-    command:
-      - --master
-      - local[2]
-      - --conf
-      - spark.sql.extensions=org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions
-      - --conf
-      - spark.sql.catalog.lakehouse_catalog=org.apache.iceberg.spark.SparkCatalog
-      - --conf
-      - spark.sql.catalog.lakehouse_catalog.type=rest
-      - --conf
-      - spark.sql.catalog.lakehouse_catalog.uri=http://polaris:8181/api/catalog
-      - --conf
-      - spark.sql.catalog.lakehouse_catalog.warehouse=lakehouse_catalog
-      - --conf
-      - spark.sql.catalog.lakehouse_catalog.credential=${POLARIS_CLIENT_ID}:${POLARIS_CLIENT_SECRET}
-      - --conf
-      - spark.sql.catalog.lakehouse_catalog.oauth2-server-uri=http://polaris:8181/api/catalog/v1/oauth/tokens
-      - --conf
-      - spark.sql.catalog.lakehouse_catalog.scope=PRINCIPAL_ROLE:ALL
-      - --conf
-      - spark.sql.catalog.lakehouse_catalog.token-refresh-enabled=true
-      - --conf
-      - spark.sql.catalog.lakehouse_catalog.io-impl=org.apache.iceberg.aws.s3.S3FileIO
-      - --conf
-      - spark.sql.catalog.lakehouse_catalog.s3.endpoint=http://minio:9000
-      - --conf
-      - spark.sql.catalog.lakehouse_catalog.s3.path-style-access=true
-      - --conf
-      - spark.sql.catalog.lakehouse_catalog.s3.access-key-id=${MINIO_ROOT_USER}
-      - --conf
-      - spark.sql.catalog.lakehouse_catalog.s3.secret-access-key=${MINIO_ROOT_PASSWORD}
-      - --conf
-      - spark.sql.catalog.lakehouse_catalog.client.region=us-east-1
-      - --conf
-      - spark.redaction.regex=(?i)secret|password|token|access[.]?key|credential
-      - /opt/spark/jobs/smoke_test.py
-
-
+    entrypoint: ["/bin/sh", "/opt/spark/scripts/submit.sh"]
+    command: ["/opt/spark/jobs/smoke_test.py"]
 
   spark-bronze:
     image: second-project-spark:${SPARK_VERSION}
@@ -329,57 +297,23 @@ services:
       minio:
         condition: service_started
     environment:
+      POLARIS_CLIENT_ID: ${POLARIS_CLIENT_ID}
+      POLARIS_CLIENT_SECRET: ${POLARIS_CLIENT_SECRET}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
       AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
       AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
       AWS_REGION: us-east-1
       HOME: /tmp
     volumes:
       - ./spark/jobs:/opt/spark/jobs:ro
+      - ./spark/scripts:/opt/spark/scripts:ro
       - spark_checkpoints:/opt/spark/checkpoints
-      - spark_ivy:/opt/spark/.ivy2
     networks:
       - clickhouse-net
     mem_limit: 2g
-    entrypoint:
-      - /opt/spark/bin/spark-submit
-    command:
-      - --master
-      - local[2]
-      - --conf
-      - spark.driver.memory=1g
-      - --conf
-      - spark.sql.extensions=org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions
-      - --conf
-      - spark.sql.catalog.lakehouse_catalog=org.apache.iceberg.spark.SparkCatalog
-      - --conf
-      - spark.sql.catalog.lakehouse_catalog.type=rest
-      - --conf
-      - spark.sql.catalog.lakehouse_catalog.uri=http://polaris:8181/api/catalog
-      - --conf
-      - spark.sql.catalog.lakehouse_catalog.warehouse=lakehouse_catalog
-      - --conf
-      - spark.sql.catalog.lakehouse_catalog.credential=${POLARIS_CLIENT_ID}:${POLARIS_CLIENT_SECRET}
-      - --conf
-      - spark.sql.catalog.lakehouse_catalog.oauth2-server-uri=http://polaris:8181/api/catalog/v1/oauth/tokens
-      - --conf
-      - spark.sql.catalog.lakehouse_catalog.scope=PRINCIPAL_ROLE:ALL
-      - --conf
-      - spark.sql.catalog.lakehouse_catalog.token-refresh-enabled=true
-      - --conf
-      - spark.sql.catalog.lakehouse_catalog.io-impl=org.apache.iceberg.aws.s3.S3FileIO
-      - --conf
-      - spark.sql.catalog.lakehouse_catalog.s3.endpoint=http://minio:9000
-      - --conf
-      - spark.sql.catalog.lakehouse_catalog.s3.path-style-access=true
-      - --conf
-      - spark.sql.catalog.lakehouse_catalog.s3.access-key-id=${MINIO_ROOT_USER}
-      - --conf
-      - spark.sql.catalog.lakehouse_catalog.s3.secret-access-key=${MINIO_ROOT_PASSWORD}
-      - --conf
-      - spark.sql.catalog.lakehouse_catalog.client.region=us-east-1
-      - /opt/spark/jobs/bronze_ingest.py
-
-
+    entrypoint: ["/bin/sh", "/opt/spark/scripts/submit.sh"]
+    command: ["/opt/spark/jobs/bronze_ingest.py"]
 
 
   kafka:
@@ -412,7 +346,7 @@ services:
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
 
     volumes:
-      - ./data/kafka:/var/lib/kafka/data
+      - kafka_data:/var/lib/kafka/data
 
     networks:
       - clickhouse-net
@@ -433,5 +367,28 @@ networks:
     driver: bridge
 
 volumes:
+  postgres_data:
+    external: true
+    name: second_project_postgres_data
+
+  kafka_data:
+    external: true
+    name: second_project_kafka_data
+
+  keeper_data:
+    external: true
+    name: second_project_keeper_data
+
+  clickhouse_01_data:
+    external: true
+    name: second_project_clickhouse_01_data
+
+  clickhouse_02_data:
+    external: true
+    name: second_project_clickhouse_02_data
+
+  minio_data:
+    external: true
+    name: second_project_minio_data
+
   spark_checkpoints:
-  spark_ivy:
