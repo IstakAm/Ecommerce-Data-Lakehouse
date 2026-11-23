@@ -248,6 +248,69 @@ services:
     restart: unless-stopped
 
 
+  spark:
+    image: second-project-spark:${SPARK_VERSION}
+    build:
+      context: ./spark
+      args:
+        SPARK_VERSION: ${SPARK_VERSION}
+        ICEBERG_VERSION: ${ICEBERG_VERSION}
+    profiles:
+      - tools
+    depends_on:
+      polaris:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    environment:
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+      AWS_REGION: us-east-1
+    volumes:
+      - ./spark/jobs:/opt/spark/jobs:ro
+    networks:
+      - clickhouse-net
+    mem_limit: 2g
+    entrypoint:
+      - /opt/spark/bin/spark-submit
+    command:
+      - --master
+      - local[2]
+      - --conf
+      - spark.sql.extensions=org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions
+      - --conf
+      - spark.sql.catalog.lakehouse_catalog=org.apache.iceberg.spark.SparkCatalog
+      - --conf
+      - spark.sql.catalog.lakehouse_catalog.type=rest
+      - --conf
+      - spark.sql.catalog.lakehouse_catalog.uri=http://polaris:8181/api/catalog
+      - --conf
+      - spark.sql.catalog.lakehouse_catalog.warehouse=lakehouse_catalog
+      - --conf
+      - spark.sql.catalog.lakehouse_catalog.credential=${POLARIS_CLIENT_ID}:${POLARIS_CLIENT_SECRET}
+      - --conf
+      - spark.sql.catalog.lakehouse_catalog.oauth2-server-uri=http://polaris:8181/api/catalog/v1/oauth/tokens
+      - --conf
+      - spark.sql.catalog.lakehouse_catalog.scope=PRINCIPAL_ROLE:ALL
+      - --conf
+      - spark.sql.catalog.lakehouse_catalog.token-refresh-enabled=true
+      - --conf
+      - spark.sql.catalog.lakehouse_catalog.io-impl=org.apache.iceberg.aws.s3.S3FileIO
+      - --conf
+      - spark.sql.catalog.lakehouse_catalog.s3.endpoint=http://minio:9000
+      - --conf
+      - spark.sql.catalog.lakehouse_catalog.s3.path-style-access=true
+      - --conf
+      - spark.sql.catalog.lakehouse_catalog.s3.access-key-id=${MINIO_ROOT_USER}
+      - --conf
+      - spark.sql.catalog.lakehouse_catalog.s3.secret-access-key=${MINIO_ROOT_PASSWORD}
+      - --conf
+      - spark.sql.catalog.lakehouse_catalog.client.region=us-east-1
+      - --conf
+      - spark.redaction.regex=(?i)secret|password|token|access[.]?key|credential
+      - /opt/spark/jobs/smoke_test.py
+
+
 
 
   kafka:
