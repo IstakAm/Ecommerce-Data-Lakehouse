@@ -1,6 +1,6 @@
 \restrict dbmate
 
--- Dumped from database version 16.15 (Debian 16.15-1.pgdg13+2)
+-- Dumped from database version 16.16 (Debian 16.16-1.pgdg13+1)
 -- Dumped by pg_dump version 18.6
 
 SET statement_timeout = 0;
@@ -27,6 +27,8 @@ CREATE TABLE public.brands (
     brand_id integer NOT NULL,
     name character varying(255) NOT NULL
 );
+ALTER TABLE ONLY public.brands ALTER COLUMN brand_id SET (pg_attver=31175000);
+ALTER TABLE ONLY public.brands ALTER COLUMN name SET (pg_attver=31175000);
 
 
 --
@@ -57,6 +59,8 @@ CREATE TABLE public.categories (
     category_id integer NOT NULL,
     name character varying(255) NOT NULL
 );
+ALTER TABLE ONLY public.categories ALTER COLUMN category_id SET (pg_attver=31198664);
+ALTER TABLE ONLY public.categories ALTER COLUMN name SET (pg_attver=31198664);
 
 
 --
@@ -91,6 +95,10 @@ CREATE TABLE public.order_items (
     CONSTRAINT order_items_quantity_check CHECK ((quantity > 0)),
     CONSTRAINT order_items_unit_price_check CHECK ((unit_price >= (0)::numeric))
 );
+ALTER TABLE ONLY public.order_items ALTER COLUMN order_id SET (pg_attver=31272856);
+ALTER TABLE ONLY public.order_items ALTER COLUMN product_id SET (pg_attver=31272856);
+ALTER TABLE ONLY public.order_items ALTER COLUMN quantity SET (pg_attver=31272856);
+ALTER TABLE ONLY public.order_items ALTER COLUMN unit_price SET (pg_attver=31272856);
 
 
 --
@@ -104,6 +112,10 @@ CREATE TABLE public.orders (
     status character varying(20) DEFAULT 'pending'::character varying NOT NULL,
     CONSTRAINT orders_status_check CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'delivered'::character varying, 'cancelled'::character varying])::text[])))
 );
+ALTER TABLE ONLY public.orders ALTER COLUMN order_id SET (pg_attver=31255376);
+ALTER TABLE ONLY public.orders ALTER COLUMN user_id SET (pg_attver=31255376);
+ALTER TABLE ONLY public.orders ALTER COLUMN created_at SET (pg_attver=31255376);
+ALTER TABLE ONLY public.orders ALTER COLUMN status SET (pg_attver=31319352);
 
 
 --
@@ -139,6 +151,12 @@ CREATE TABLE public.products (
     created_at date NOT NULL,
     CONSTRAINT products_price_check CHECK ((price >= (0)::numeric))
 );
+ALTER TABLE ONLY public.products ALTER COLUMN product_id SET (pg_attver=31214464);
+ALTER TABLE ONLY public.products ALTER COLUMN category_id SET (pg_attver=31214464);
+ALTER TABLE ONLY public.products ALTER COLUMN brand_id SET (pg_attver=31214464);
+ALTER TABLE ONLY public.products ALTER COLUMN model SET (pg_attver=31214464);
+ALTER TABLE ONLY public.products ALTER COLUMN price SET (pg_attver=31214464);
+ALTER TABLE ONLY public.products ALTER COLUMN created_at SET (pg_attver=31214464);
 
 
 --
@@ -168,6 +186,7 @@ ALTER SEQUENCE public.products_product_id_seq OWNED BY public.products.product_i
 CREATE TABLE public.schema_migrations (
     version character varying NOT NULL
 );
+ALTER TABLE ONLY public.schema_migrations ALTER COLUMN version SET (pg_attver=31013072);
 
 
 --
@@ -179,6 +198,9 @@ CREATE TABLE public.users (
     username character varying(255) NOT NULL,
     country character varying(255) NOT NULL
 );
+ALTER TABLE ONLY public.users ALTER COLUMN user_id SET (pg_attver=31118576);
+ALTER TABLE ONLY public.users ALTER COLUMN username SET (pg_attver=31118576);
+ALTER TABLE ONLY public.users ALTER COLUMN country SET (pg_attver=31118576);
 
 
 --

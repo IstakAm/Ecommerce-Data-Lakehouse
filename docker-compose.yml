@@ -115,7 +115,7 @@ services:
 
 
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:5433:5432"
 
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -201,7 +201,7 @@ services:
     environment:
       POLARIS_PERSISTENCE_TYPE: relational-jdbc
       POLARIS_PERSISTENCE_RELATIONAL_JDBC_DATABASE_TYPE: postgresql
-      QUARKUS_DATASOURCE_JDBC_URL: jdbc:postgresql://postgres:5432/${POLARIS_DB}
+      QUARKUS_DATASOURCE_JDBC_URL: jdbc:postgresql://postgres:5432/${POLARIS_DB}?currentSchema=POLARIS_SCHEMA
       QUARKUS_DATASOURCE_USERNAME: ${POLARIS_DB_USER}
       QUARKUS_DATASOURCE_PASSWORD: ${POLARIS_DB_PASSWORD}
     command:
@@ -222,7 +222,7 @@ services:
     environment:
       POLARIS_PERSISTENCE_TYPE: relational-jdbc
       POLARIS_PERSISTENCE_RELATIONAL_JDBC_DATABASE_TYPE: postgresql
-      QUARKUS_DATASOURCE_JDBC_URL: jdbc:postgresql://postgres:5432/${POLARIS_DB}
+      QUARKUS_DATASOURCE_JDBC_URL: jdbc:postgresql://postgres:5432/${POLARIS_DB}?currentSchema=POLARIS_SCHEMA
       QUARKUS_DATASOURCE_USERNAME: ${POLARIS_DB_USER}
       QUARKUS_DATASOURCE_PASSWORD: ${POLARIS_DB_PASSWORD}
       POLARIS_REALM_CONTEXT_REALMS: POLARIS
@@ -368,27 +368,9 @@ networks:
 
 volumes:
   postgres_data:
-    external: true
-    name: second_project_postgres_data
-
   kafka_data:
-    external: true
-    name: second_project_kafka_data
-
   keeper_data:
-    external: true
-    name: second_project_keeper_data
-
   clickhouse_01_data:
-    external: true
-    name: second_project_clickhouse_01_data
-
   clickhouse_02_data:
-    external: true
-    name: second_project_clickhouse_02_data
-
   minio_data:
-    external: true
-    name: second_project_minio_data
-
   spark_checkpoints:
