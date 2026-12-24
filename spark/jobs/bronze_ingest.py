@@ -1,18 +1,22 @@
+
 from pyspark.sql import SparkSession
 from pyspark.sql.functions import col, current_timestamp
 
 spark = (
     SparkSession.builder
-    .appName("KafkaToBronze")
+    .appName("KafkaToCanonicalBronze")
     .getOrCreate()
 )
 
 spark.sparkContext.setLogLevel("WARN")
 
-# Create the Bronze event-history table if it doesn't exist.
-spark.sql("""
-    CREATE TABLE IF NOT EXISTS
-    lakehouse_catalog.bronze.cdc_events (
+target_table = (
+    "lakehouse_catalog.bronze.cdc_events_consolidated"
+)
+
+# Ensure the canonical Bronze table exists.
+spark.sql(f"""
+    CREATE TABLE IF NOT EXISTS {target_table} (
         topic STRING,
         kafka_partition INT,
         kafka_offset BIGINT,
@@ -33,12 +37,13 @@ kafka_stream = (
         "subscribePattern",
         r"ecommerce\.public\.(users|brands|categories|products|orders|order_items)"
     )
-    .option("startingOffsets", "earliest")
+    .option("startingOffsets", "latest")
+    .option("failOnDataLoss", "true")
     .option("maxOffsetsPerTrigger", "1000")
     .load()
 )
 
-# Preserve the original Kafka event and its source metadata.
+# Preserve original Kafka event data.
 bronze_events = kafka_stream.select(
     col("topic"),
     col("partition").cast("int").alias("kafka_partition"),
@@ -55,10 +60,12 @@ query = (
     .outputMode("append")
     .option(
         "checkpointLocation",
-        "/opt/spark/checkpoints/bronze-cdc"
+        "/opt/spark/checkpoints/bronze-canonical"
     )
     .trigger(processingTime="10 seconds")
-    .toTable("lakehouse_catalog.bronze.cdc_events")
+    .toTable(target_table)
 )
+
+print("Canonical Bronze ingestion started.")
 
 query.awaitTermination()
